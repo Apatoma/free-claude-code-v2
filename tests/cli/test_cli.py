@@ -448,6 +448,29 @@ class TestCLISession:
             assert env["ANTHROPIC_BASE_URL"] == "http://localhost:8082"
 
     @pytest.mark.asyncio
+    async def test_start_task_injects_fallback_api_key(self):
+        """Test start_task injects fallback ANTHROPIC_API_KEY when missing."""
+        from cli.session import CLISession
+
+        session = CLISession("/tmp", "http://localhost:8082/v1")
+
+        mock_process = AsyncMock()
+        mock_process.stdout.read.side_effect = [b""]
+        mock_process.stderr.read.return_value = b""
+        mock_process.wait.return_value = 0
+
+        with patch.dict(os.environ, {}, clear=True), patch(
+            "asyncio.create_subprocess_exec", new_callable=AsyncMock
+        ) as mock_exec:
+            mock_exec.return_value = mock_process
+            async for _ in session.start_task("test"):
+                pass
+
+            kwargs = mock_exec.call_args[1]
+            env = kwargs["env"]
+            assert env["ANTHROPIC_API_KEY"] == "sk-proxy-placeholder"
+
+    @pytest.mark.asyncio
     async def test_start_task_allowed_dirs(self):
         """Test start_task includes allowed dirs in command."""
         from cli.session import CLISession
