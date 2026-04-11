@@ -7,6 +7,10 @@ Use Claude Code CLI or VS Code extension with provider-backed models through a l
 ![Pytest](https://img.shields.io/badge/tests-pytest-00c0ff?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-MIT-yellow?style=for-the-badge)
 
+<p align="center">
+	<img src="pic.png" alt="Free Claude Code demo" width="760" />
+</p>
+
 ## What This Project Does
 
 Free Claude Code is a FastAPI proxy that translates Claude/Anthropic requests to provider APIs.
