@@ -2,6 +2,7 @@
 
 from unittest.mock import MagicMock, patch
 
+import httpx
 import openai
 import pytest
 from httpx import ReadTimeout, Request, Response
@@ -133,3 +134,19 @@ def test_append_request_id_suffix():
     """Request id suffix should be appended deterministically."""
     message = append_request_id("Provider request failed.", "req_abc123")
     assert message == "Provider request failed. (request_id=req_abc123)"
+
+
+def test_http_status_400_includes_provider_detail():
+    """HTTPStatusError(400) should expose provider body detail for debugging."""
+    request = Request("POST", "http://test")
+    response = Response(
+        status_code=400,
+        request=request,
+        json={"error": {"message": "tool_choice is invalid"}},
+    )
+    exc = httpx.HTTPStatusError("bad request", request=request, response=response)
+
+    mapped = map_error(exc)
+    assert isinstance(mapped, InvalidRequestError)
+    assert "provider_detail=" in str(mapped)
+    assert "tool_choice is invalid" in str(mapped)

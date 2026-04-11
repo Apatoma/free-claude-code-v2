@@ -72,6 +72,14 @@ class TestSettings:
         settings = Settings()
         assert settings.provider_rate_limit == 20
 
+    def test_github_copilot_api_key_from_env(self, monkeypatch):
+        """GITHUB_COPILOT_API_KEY env var is loaded into settings."""
+        from config.settings import Settings
+
+        monkeypatch.setenv("GITHUB_COPILOT_API_KEY", "ghu_test_token")
+        settings = Settings()
+        assert settings.github_copilot_api_key == "ghu_test_token"
+
     def test_provider_rate_window_from_env(self, monkeypatch):
         """PROVIDER_RATE_WINDOW env var is loaded into settings."""
         from config.settings import Settings
@@ -103,6 +111,14 @@ class TestSettings:
         monkeypatch.setenv("HTTP_CONNECT_TIMEOUT", "5")
         settings = Settings()
         assert settings.http_connect_timeout == 5.0
+
+    def test_enable_gsap_injection_from_env(self, monkeypatch):
+        """ENABLE_GSAP_INJECTION env var is loaded into settings."""
+        from config.settings import Settings
+
+        monkeypatch.setenv("ENABLE_GSAP_INJECTION", "true")
+        settings = Settings()
+        assert settings.enable_gsap_injection is True
 
 
 # --- NimSettings Validation Tests ---
@@ -337,6 +353,11 @@ class TestPerModelMapping:
             ),
             ({"MODEL": "lmstudio/qwen2.5-7b"}, "lmstudio/qwen2.5-7b", None),
             ({"MODEL": "llamacpp/local-model"}, "llamacpp/local-model", None),
+            (
+                {"MODEL": "github_copilot/openai/gpt-4o-mini"},
+                "github_copilot/openai/gpt-4o-mini",
+                None,
+            ),
         ],
     )
     def test_settings_models_from_env(
@@ -472,6 +493,10 @@ class TestPerModelMapping:
         assert Settings.parse_provider_type("open_router/deepseek/r1") == "open_router"
         assert Settings.parse_provider_type("lmstudio/qwen") == "lmstudio"
         assert Settings.parse_provider_type("llamacpp/model") == "llamacpp"
+        assert (
+            Settings.parse_provider_type("github_copilot/openai/gpt-4o")
+            == "github_copilot"
+        )
 
     def test_parse_model_name(self):
         """parse_model_name extracts model name from model string."""

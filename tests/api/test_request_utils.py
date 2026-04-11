@@ -506,6 +506,18 @@ class TestGetTokenCount:
         count = get_token_count([msg])
         assert count >= 85
 
+    def test_tool_result_image_with_non_dict_source_does_not_crash(self):
+        """Non-dict image source in tool_result should fall back safely."""
+        result_block = {
+            "type": "tool_result",
+            "tool_use_id": "call_1",
+            "content": [{"type": "image", "source": "not-a-dict"}],
+        }
+        msg = MagicMock()
+        msg.content = [result_block]
+        count = get_token_count([msg])
+        assert count > 0
+
     def test_known_payload_estimate_range(self):
         """Known payload produces estimate within expected range (validation harness)."""
         import tiktoken

@@ -1,5 +1,7 @@
 """Centralized configuration using Pydantic Settings."""
 
+from __future__ import annotations
+
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -26,6 +28,11 @@ class Settings(BaseSettings):
 
     # ==================== OpenRouter Config ====================
     open_router_api_key: str = Field(default="", validation_alias="OPENROUTER_API_KEY")
+
+    # ==================== GitHub Copilot Config ====================
+    github_copilot_api_key: str = Field(
+        default="", validation_alias="GITHUB_COPILOT_API_KEY"
+    )
 
     # ==================== Messaging Platform Selection ====================
     # Valid: "telegram" | "discord"
@@ -87,6 +94,14 @@ class Settings(BaseSettings):
     enable_title_generation_skip: bool = True
     enable_suggestion_mode_skip: bool = True
     enable_filepath_extraction_mock: bool = True
+    enable_gsap_injection: bool = Field(
+        default=True,
+        validation_alias="ENABLE_GSAP_INJECTION",
+    )
+    enable_custom_agents_injection: bool = Field(
+        default=True,
+        validation_alias="ENABLE_CUSTOM_AGENTS_INJECTION",
+    )
 
     # ==================== NIM Settings ====================
     nim: NimSettings = Field(default_factory=NimSettings)
@@ -159,7 +174,13 @@ class Settings(BaseSettings):
     def validate_model_format(cls, v: str | None) -> str | None:
         if v is None:
             return None
-        valid_providers = ("nvidia_nim", "open_router", "lmstudio", "llamacpp")
+        valid_providers = (
+            "nvidia_nim",
+            "open_router",
+            "lmstudio",
+            "llamacpp",
+            "github_copilot",
+        )
         if "/" not in v:
             raise ValueError(
                 f"Model must be prefixed with provider type. "
@@ -170,7 +191,7 @@ class Settings(BaseSettings):
         if provider not in valid_providers:
             raise ValueError(
                 f"Invalid provider: '{provider}'. "
-                f"Supported: 'nvidia_nim', 'open_router', 'lmstudio', 'llamacpp'"
+                f"Supported: 'nvidia_nim', 'open_router', 'lmstudio', 'llamacpp', 'github_copilot'"
             )
         return v
 

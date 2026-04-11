@@ -14,6 +14,34 @@ from providers.exceptions import (
 from providers.rate_limit import GlobalRateLimiter
 
 
+def _extract_httpx_error_detail(response: httpx.Response) -> str:
+    """Extract best-effort provider error details from HTTP response."""
+    details: list[str] = []
+
+    if response.text:
+        details.append(response.text)
+
+    try:
+        payload = response.json()
+        if isinstance(payload, dict):
+            err = payload.get("error")
+            if isinstance(err, dict):
+                msg = err.get("message")
+                if isinstance(msg, str):
+                    details.append(msg)
+            elif isinstance(err, str):
+                details.append(err)
+
+            msg2 = payload.get("message")
+            if isinstance(msg2, str):
+                details.append(msg2)
+    except Exception:
+        pass
+
+    merged = " | ".join(part.strip() for part in details if part.strip())
+    return merged
+
+
 def get_user_facing_error_message(
     e: Exception,
     *,
@@ -93,7 +121,11 @@ def map_error(e: Exception) -> Exception:
             GlobalRateLimiter.get_instance().set_blocked(60)
             return RateLimitError(message, raw_error=str(e))
         if status == 400:
-            return InvalidRequestError(message, raw_error=str(e))
+            detail = _extract_httpx_error_detail(e.response)
+            merged = message
+            if detail:
+                merged = f"{message} | provider_detail={detail}"
+            return InvalidRequestError(merged, raw_error=str(e))
         if status >= 500:
             if status in (502, 503, 504):
                 return OverloadedError(message, raw_error=str(e))

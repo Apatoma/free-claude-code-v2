@@ -1,9 +1,11 @@
+from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
 
 from api.models.anthropic import Message, MessagesRequest, TokenCountRequest
 from config.settings import Settings
+from providers.common import get_block_attr
 
 
 @pytest.fixture
@@ -37,6 +39,18 @@ def test_messages_request_map_model_with_provider_prefix(mock_settings):
         )
 
         assert request.model == "target-model-from-settings"
+
+
+def test_messages_request_passthrough_valid_provider_prefix(mock_settings):
+    with patch("api.models.anthropic.get_settings", return_value=mock_settings):
+        request = MessagesRequest(
+            model="github_copilot/openai/gpt-4o",
+            max_tokens=100,
+            messages=[Message(role="user", content="hello")],
+        )
+
+        assert request.model == "openai/gpt-4o"
+        assert request.resolved_provider_model == "github_copilot/openai/gpt-4o"
 
 
 def test_token_count_request_model_validation(mock_settings):
@@ -161,3 +175,33 @@ def test_token_count_request_model_aware():
             messages=[Message(role="user", content="hello")],
         )
         assert request.model == "qwen2.5-7b"
+
+
+def test_message_content_scalar_is_coerced_to_string():
+    msg = Message(role="user", content=123)
+    assert msg.content == "123"
+
+
+def test_message_content_list_scalar_entries_become_text_blocks():
+    msg = Message(role="user", content=cast(Any, ["hello", 42, True, None]))
+    assert isinstance(msg.content, list)
+    assert get_block_attr(msg.content[0], "text") == "hello"
+    assert get_block_attr(msg.content[1], "text") == "42"
+    assert get_block_attr(msg.content[2], "text") == "True"
+    assert get_block_attr(msg.content[3], "text") == ""
+
+
+def test_messages_request_system_list_scalars_is_normalized(mock_settings):
+    with patch("api.models.anthropic.get_settings", return_value=mock_settings):
+        request = MessagesRequest(
+            model="claude-3-sonnet",
+            max_tokens=100,
+            messages=[Message(role="user", content="hello")],
+            system=cast(Any, ["first", 2, False, None]),
+        )
+
+    assert isinstance(request.system, list)
+    assert get_block_attr(request.system[0], "text") == "first"
+    assert get_block_attr(request.system[1], "text") == "2"
+    assert get_block_attr(request.system[2], "text") == "False"
+    assert get_block_attr(request.system[3], "text") == ""

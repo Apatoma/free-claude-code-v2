@@ -1,5 +1,8 @@
 """Pydantic models for Anthropic-compatible requests."""
 
+from __future__ import annotations
+
+import json
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -20,7 +23,16 @@ class Role(StrEnum):
 
 class ContentBlockText(BaseModel):
     type: Literal["text"]
-    text: str
+    text: str | int | float | bool | None
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def coerce_text(cls, v: Any) -> str:
+        if v is None:
+            return ""
+        if isinstance(v, str):
+            return v
+        return str(v)
 
 
 class ContentBlockImage(BaseModel):
@@ -43,12 +55,30 @@ class ContentBlockToolResult(BaseModel):
 
 class ContentBlockThinking(BaseModel):
     type: Literal["thinking"]
-    thinking: str
+    thinking: str | int | float | bool | None
+
+    @field_validator("thinking", mode="before")
+    @classmethod
+    def coerce_thinking(cls, v: Any) -> str:
+        if v is None:
+            return ""
+        if isinstance(v, str):
+            return v
+        return str(v)
 
 
 class SystemContent(BaseModel):
     type: Literal["text"]
-    text: str
+    text: str | int | float | bool | None
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def coerce_text(cls, v: Any) -> str:
+        if v is None:
+            return ""
+        if isinstance(v, str):
+            return v
+        return str(v)
 
 
 # =============================================================================
@@ -64,15 +94,65 @@ class Message(BaseModel):
             | ContentBlockToolUse
             | ContentBlockToolResult
             | ContentBlockThinking
+            | dict[str, Any]
         ]
+        | dict[str, Any]
+        | int
+        | float
+        | bool
+        | None
     )
     reasoning_content: str | None = None
+
+    @field_validator("content", mode="before")
+    @classmethod
+    def normalize_content(cls, v: Any) -> Any:
+        if v is None:
+            return ""
+        if isinstance(v, (str, int, float, bool)):
+            return str(v)
+        if isinstance(v, dict):
+            if "type" in v:
+                return [v]
+            try:
+                return json.dumps(v, ensure_ascii=False)
+            except TypeError, ValueError:
+                return str(v)
+        if isinstance(v, list):
+            normalized: list[Any] = []
+            for item in v:
+                if isinstance(item, (str, int, float, bool)) or item is None:
+                    normalized.append(
+                        {"type": "text", "text": "" if item is None else str(item)}
+                    )
+                else:
+                    normalized.append(item)
+            return normalized
+        return str(v)
 
 
 class Tool(BaseModel):
     name: str
     description: str | None = None
-    input_schema: dict[str, Any]
+    input_schema: dict[str, Any] | list[Any] | None
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def coerce_name(cls, v: Any) -> str:
+        if v is None:
+            return "tool"
+        if isinstance(v, str):
+            return v
+        return str(v)
+
+    @field_validator("input_schema", mode="before")
+    @classmethod
+    def normalize_input_schema(cls, v: Any) -> dict[str, Any]:
+        if isinstance(v, dict):
+            return v
+        if isinstance(v, list):
+            return {"type": "object", "properties": {}, "x-original-schema": v}
+        return {"type": "object", "properties": {}}
 
 
 class ThinkingConfig(BaseModel):
@@ -100,12 +180,58 @@ class MessagesRequest(BaseModel):
     original_model: str | None = None
     resolved_provider_model: str | None = None
 
+    @field_validator("system", mode="before")
+    @classmethod
+    def normalize_system(cls, v: Any) -> Any:
+        if v is None or isinstance(v, str):
+            return v
+        if isinstance(v, (int, float, bool)):
+            return str(v)
+        if isinstance(v, dict):
+            if "type" in v:
+                return [v]
+            try:
+                return json.dumps(v, ensure_ascii=False)
+            except TypeError, ValueError:
+                return str(v)
+        if isinstance(v, list):
+            normalized: list[Any] = []
+            for block in v:
+                if isinstance(block, dict) and block.get("type") == "text":
+                    normalized.append(block)
+                elif isinstance(block, (str, int, float, bool)) or block is None:
+                    normalized.append(
+                        {
+                            "type": "text",
+                            "text": "" if block is None else str(block),
+                        }
+                    )
+                else:
+                    normalized.append({"type": "text", "text": str(block)})
+            return normalized
+        return str(v)
+
     @model_validator(mode="after")
     def map_model(self) -> MessagesRequest:
         """Map any Claude model name to the configured model (model-aware)."""
         settings = get_settings()
         if self.original_model is None:
             self.original_model = self.model
+
+        # Allow explicit provider-prefixed model passthrough (provider/model/name).
+        if "/" in self.original_model:
+            provider = self.original_model.split("/", 1)[0]
+            valid_providers = {
+                "nvidia_nim",
+                "open_router",
+                "lmstudio",
+                "llamacpp",
+                "github_copilot",
+            }
+            if provider in valid_providers:
+                self.resolved_provider_model = self.original_model
+                self.model = Settings.parse_model_name(self.original_model)
+                return self
 
         resolved_full = settings.resolve_model(self.original_model)
         self.resolved_provider_model = resolved_full
@@ -125,9 +251,14 @@ class TokenCountRequest(BaseModel):
     thinking: ThinkingConfig | None = None
     tool_choice: dict[str, Any] | None = None
 
+    @field_validator("system", mode="before")
+    @classmethod
+    def normalize_system(cls, v: Any) -> Any:
+        return MessagesRequest.normalize_system(v)
+
     @field_validator("model")
     @classmethod
-    def validate_model_field(cls, v: str, info) -> str:
+    def validate_model_field(cls, v: str, _info) -> str:
         """Map any Claude model name to the configured model (model-aware)."""
         settings = get_settings()
         resolved_full = settings.resolve_model(v)

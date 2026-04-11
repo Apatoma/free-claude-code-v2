@@ -132,17 +132,21 @@ class AnthropicToOpenAIConverter:
                 flush_text()
                 tool_content = get_block_attr(block, "content", "")
                 if isinstance(tool_content, list):
-                    tool_content = "\n".join(
-                        item.get("text", str(item))
-                        if isinstance(item, dict)
-                        else str(item)
-                        for item in tool_content
-                    )
+                    processed_parts = []
+                    for item in tool_content:
+                        if isinstance(item, dict):
+                            if item.get("type") == "image":
+                                processed_parts.append("[Tool image result skipped]")
+                                continue
+                            processed_parts.append(item.get("text", str(item)))
+                        else:
+                            processed_parts.append(str(item))
+                    tool_content = "\n".join(processed_parts)
                 result.append(
                     {
                         "role": "tool",
                         "tool_call_id": get_block_attr(block, "tool_use_id"),
-                        "content": str(tool_content) if tool_content else "",
+                        "content": str(tool_content) if tool_content else " ",
                     }
                 )
 

@@ -9,6 +9,7 @@ from .exceptions import (
     ProviderError,
     RateLimitError,
 )
+from .github_copilot import GitHubCopilotProvider
 from .llamacpp import LlamaCppProvider
 from .lmstudio import LMStudioProvider
 from .nvidia_nim import NvidiaNimProvider
@@ -18,6 +19,7 @@ __all__ = [
     "APIError",
     "AuthenticationError",
     "BaseProvider",
+    "GitHubCopilotProvider",
     "InvalidRequestError",
     "LMStudioProvider",
     "LlamaCppProvider",

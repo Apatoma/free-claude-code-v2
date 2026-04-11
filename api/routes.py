@@ -41,6 +41,16 @@ async def create_message(
             return optimized
         logger.debug("No optimization matched, routing to provider")
 
+        if settings.enable_custom_agents_injection:
+            from .custom_agents_injector import inject_custom_agents_skills
+
+            inject_custom_agents_skills(request_data)
+
+        if settings.enable_gsap_injection:
+            from .gsap_injector import inject_gsap_skills
+
+            inject_gsap_skills(request_data)
+
         # Resolve provider from the model-aware mapping
         provider_type = Settings.parse_provider_type(
             request_data.resolved_provider_model or settings.model
