@@ -1,12 +1,50 @@
-__pycache__
-.claude
-.cursor
-.pytest_cache
-.ruff_cache
-.serena
-.venv
-agent_workspace
+# Secrets and environment files
 .env
-server.log
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa
+id_ecdsa
+id_ed25519
+
+# Python caches and virtualenvs
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+venv/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.tox/
 .coverage
-llama_cache
+htmlcov/
+
+# Build and packaging outputs
+build/
+dist/
+*.egg-info/
+
+# Runtime and local data
+agent_workspace/
+llama_cache/
+server.log
+*.log
+
+# Editor and local workspace settings
+.claude/
+.cursor/
+.serena/
+.idea/
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db

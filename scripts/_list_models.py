@@ -33,7 +33,11 @@ def main() -> None:
             {"Authorization": f"Bearer {openrouter_key}"},
         )
         models = data.get("data", []) if isinstance(data, dict) else []
-        free_models = [m.get("id") for m in models if isinstance(m, dict) and ":free" in str(m.get("id", ""))]
+        free_models = [
+            m.get("id")
+            for m in models
+            if isinstance(m, dict) and ":free" in str(m.get("id", ""))
+        ]
         print("OPENROUTER_FREE_COUNT", len(free_models))
         print("OPENROUTER_FREE_SAMPLE", free_models[:40])
     else:
@@ -47,7 +51,9 @@ def main() -> None:
                 {"Authorization": f"Bearer {github_key}"},
             )
             if isinstance(data, dict):
-                gh_models = [m.get("id") for m in data.get("data", []) if isinstance(m, dict)]
+                gh_models = [
+                    m.get("id") for m in data.get("data", []) if isinstance(m, dict)
+                ]
             elif isinstance(data, list):
                 gh_models = [m.get("id") for m in data if isinstance(m, dict)]
             else:

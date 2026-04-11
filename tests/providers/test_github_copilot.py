@@ -117,7 +117,9 @@ async def test_post_chat_completion_retries_on_413(provider: GitHubCopilotProvid
         ],
     }
 
-    req = httpx.Request("POST", "https://models.inference.ai.azure.com/chat/completions")
+    req = httpx.Request(
+        "POST", "https://models.inference.ai.azure.com/chat/completions"
+    )
     too_large = httpx.Response(413, request=req, json={"error": "too large"})
     success = httpx.Response(
         200,
@@ -169,7 +171,9 @@ async def test_post_chat_completion_retries_on_retryable_400(
         ],
     }
 
-    req = httpx.Request("POST", "https://models.inference.ai.azure.com/chat/completions")
+    req = httpx.Request(
+        "POST", "https://models.inference.ai.azure.com/chat/completions"
+    )
     retryable_400 = httpx.Response(
         400,
         request=req,
@@ -202,7 +206,9 @@ async def test_post_chat_completion_raises_on_non_retryable_400(
     provider: GitHubCopilotProvider,
 ):
     body = {"model": "gpt-4o", "messages": [{"role": "user", "content": "hello"}]}
-    req = httpx.Request("POST", "https://models.inference.ai.azure.com/chat/completions")
+    req = httpx.Request(
+        "POST", "https://models.inference.ai.azure.com/chat/completions"
+    )
     bad_400 = httpx.Response(
         400,
         request=req,

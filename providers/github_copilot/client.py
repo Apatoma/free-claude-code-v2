@@ -237,8 +237,19 @@ class GitHubCopilotProvider(OpenAICompatibleProvider):
             return compacted
 
         if isinstance(messages, list) and len(messages) > _MAX_GITHUB_MESSAGES:
-            start = max(1 if messages and isinstance(messages[0], dict) and messages[0].get("role") == "system" else 0, len(messages) - _MAX_GITHUB_MESSAGES)
-            if start > 0 and isinstance(messages[0], dict) and messages[0].get("role") == "system":
+            start = max(
+                1
+                if messages
+                and isinstance(messages[0], dict)
+                and messages[0].get("role") == "system"
+                else 0,
+                len(messages) - _MAX_GITHUB_MESSAGES,
+            )
+            if (
+                start > 0
+                and isinstance(messages[0], dict)
+                and messages[0].get("role") == "system"
+            ):
                 compacted["messages"] = [messages[0], *messages[start:]]
             else:
                 compacted["messages"] = messages[-_MAX_GITHUB_MESSAGES:]
