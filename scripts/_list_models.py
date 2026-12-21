@@ -3,6 +3,10 @@ import os
 import urllib.request
 from pathlib import Path
 
+type JsonValue = (
+    None | bool | int | float | str | list[JsonValue] | dict[str, JsonValue]
+)
+
 
 def load_env(path: Path) -> None:
     if not path.exists():
@@ -15,7 +19,7 @@ def load_env(path: Path) -> None:
         os.environ.setdefault(key.strip(), value.strip().strip('"'))
 
 
-def fetch_json(url: str, headers: dict[str, str]) -> object:
+def fetch_json(url: str, headers: dict[str, str]) -> JsonValue:
     req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=30) as resp:
         return json.loads(resp.read().decode("utf-8", errors="ignore"))
@@ -32,7 +36,8 @@ def main() -> None:
             "https://openrouter.ai/api/v1/models",
             {"Authorization": f"Bearer {openrouter_key}"},
         )
-        models = data.get("data", []) if isinstance(data, dict) else []
+        model_data = data.get("data") if isinstance(data, dict) else None
+        models = model_data if isinstance(model_data, list) else []
         free_models = [
             m.get("id")
             for m in models
@@ -51,9 +56,9 @@ def main() -> None:
                 {"Authorization": f"Bearer {github_key}"},
             )
             if isinstance(data, dict):
-                gh_models = [
-                    m.get("id") for m in data.get("data", []) if isinstance(m, dict)
-                ]
+                model_data = data.get("data")
+                models = model_data if isinstance(model_data, list) else []
+                gh_models = [m.get("id") for m in models if isinstance(m, dict)]
             elif isinstance(data, list):
                 gh_models = [m.get("id") for m in data if isinstance(m, dict)]
             else:
