@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -137,11 +138,11 @@ class Settings(BaseSettings):
     allowed_dir: str = ""
 
     # ==================== Server ====================
-    host: str = "0.0.0.0"
+    host: str = "127.0.0.1"
     port: int = 8082
     log_file: str = "server.log"
     # Optional server API key to protect endpoints (Anthropic-style)
-    # Set via env `ANTHROPIC_AUTH_TOKEN`. When empty, no auth is required.
+    # Set via env `ANTHROPIC_AUTH_TOKEN`. When empty, no auth is required on loopback.
     anthropic_auth_token: str = Field(
         default="", validation_alias="ANTHROPIC_AUTH_TOKEN"
     )
@@ -212,6 +213,21 @@ class Settings(BaseSettings):
             raise ValueError(
                 "NVIDIA_NIM_API_KEY is required when WHISPER_DEVICE is 'nvidia_nim'. "
                 "Set it in your .env file."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def require_auth_for_non_loopback_host(self) -> Settings:
+        host = self.host.lower()
+        if host == "localhost":
+            return self
+        try:
+            is_loopback = ipaddress.ip_address(host).is_loopback
+        except ValueError:
+            is_loopback = False
+        if not is_loopback and not self.anthropic_auth_token.strip():
+            raise ValueError(
+                "ANTHROPIC_AUTH_TOKEN is required when HOST is not a loopback address."
             )
         return self
 

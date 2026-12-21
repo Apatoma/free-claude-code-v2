@@ -1,5 +1,7 @@
 """Dependency injection for FastAPI."""
 
+import ipaddress
+
 from fastapi import Depends, HTTPException, Request
 from loguru import logger
 
@@ -137,11 +139,21 @@ def require_api_key(
     """Require a server API key (Anthropic-style).
 
     Checks `x-api-key` header or `Authorization: Bearer ...` against
-    `Settings.anthropic_auth_token`. If `ANTHROPIC_AUTH_TOKEN` is empty, this is a no-op.
+    `Settings.anthropic_auth_token`. Without a token, allow only loopback listeners.
     """
     anthropic_auth_token = settings.anthropic_auth_token
     if not anthropic_auth_token:
-        # No API key configured -> allow
+        server = request.scope.get("server")
+        if server:
+            try:
+                is_loopback = ipaddress.ip_address(server[0]).is_loopback
+            except ValueError:
+                is_loopback = True
+            if not is_loopback:
+                raise HTTPException(
+                    status_code=503,
+                    detail="ANTHROPIC_AUTH_TOKEN is required for non-loopback listeners",
+                )
         return
 
     header = (

@@ -2,14 +2,17 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi import HTTPException
+from starlette.requests import Request
 
 from api.dependencies import (
     cleanup_provider,
     get_provider,
     get_provider_for_type,
     get_settings,
+    require_api_key,
 )
 from config.nim import NimSettings
+from config.settings import Settings
 from providers.github_copilot import GitHubCopilotProvider
 from providers.lmstudio import LMStudioProvider
 from providers.nvidia_nim import NvidiaNimProvider
@@ -35,6 +38,35 @@ def _make_mock_settings(**overrides):
     for key, value in overrides.items():
         setattr(mock, key, value)
     return mock
+
+
+@pytest.mark.parametrize("host", ["0.0.0.0", "::", "192.168.1.10"])
+def test_empty_auth_token_rejected_on_non_loopback_listener(host):
+    request = Request(
+        {
+            "type": "http",
+            "headers": [],
+            "server": (host, 8082),
+        }
+    )
+
+    with pytest.raises(HTTPException) as exc_info:
+        require_api_key(request, Settings())
+
+    assert exc_info.value.status_code == 503
+    assert "ANTHROPIC_AUTH_TOKEN" in exc_info.value.detail
+
+
+def test_empty_auth_token_allowed_on_loopback_listener():
+    request = Request(
+        {
+            "type": "http",
+            "headers": [],
+            "server": ("127.0.0.1", 8082),
+        }
+    )
+
+    assert require_api_key(request, Settings()) is None
 
 
 @pytest.fixture(autouse=True)

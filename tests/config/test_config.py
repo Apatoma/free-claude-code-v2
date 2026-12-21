@@ -21,10 +21,45 @@ class TestSettings:
         from config.settings import Settings
 
         settings = Settings()
+        assert settings.host == "127.0.0.1"
         assert isinstance(settings.provider_rate_limit, int)
         assert isinstance(settings.provider_rate_window, int)
         assert isinstance(settings.nim.temperature, float)
         assert isinstance(settings.fast_prefix_detection, bool)
+
+    @pytest.mark.parametrize(
+        "host", ["0.0.0.0", "::", "192.168.1.10", "proxy.example.com"]
+    )
+    def test_non_loopback_host_requires_auth_token(self, host):
+        """Non-loopback listeners must be protected by an inbound API token."""
+        from config.settings import Settings
+
+        with pytest.raises(ValidationError, match="ANTHROPIC_AUTH_TOKEN"):
+            Settings(host=host, anthropic_auth_token="")
+
+    @pytest.mark.parametrize("host", ["localhost", "127.0.0.1", "::1"])
+    def test_loopback_host_allows_empty_auth_token(self, host):
+        """Local-only listeners may run without an inbound API token."""
+        from config.settings import Settings
+
+        settings = Settings(host=host, anthropic_auth_token="")
+        assert settings.host == host
+
+    def test_non_loopback_host_accepts_auth_token(self):
+        """A non-loopback listener is allowed when an inbound token is configured."""
+        from config.settings import Settings
+
+        settings = Settings.model_validate(
+            {"host": "0.0.0.0", "ANTHROPIC_AUTH_TOKEN": "secret"}
+        )
+        assert settings.host == "0.0.0.0"
+
+    def test_non_loopback_host_rejects_whitespace_auth_token(self):
+        """Whitespace does not count as a configured inbound token."""
+        from config.settings import Settings
+
+        with pytest.raises(ValidationError, match="ANTHROPIC_AUTH_TOKEN"):
+            Settings.model_validate({"host": "0.0.0.0", "ANTHROPIC_AUTH_TOKEN": "   "})
 
     def test_get_settings_cached(self):
         """Test get_settings returns cached instance."""

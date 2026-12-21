@@ -63,7 +63,7 @@ Edit `.env` and set at least one provider key (unless using local-only providers
 ### 3. Start server
 
 ```bash
-uv run uvicorn server:app --host 0.0.0.0 --port 8082
+uv run python server.py
 ```
 
 ### 4. Point Claude to the proxy
