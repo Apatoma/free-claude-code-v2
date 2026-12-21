@@ -23,7 +23,7 @@ class Role(StrEnum):
 
 class ContentBlockText(BaseModel):
     type: Literal["text"]
-    text: str | int | float | bool | None
+    text: str
 
     @field_validator("text", mode="before")
     @classmethod
