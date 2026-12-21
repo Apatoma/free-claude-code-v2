@@ -33,7 +33,7 @@ Core capabilities:
 
 ### 1. Requirements
 
-- Python 3.14
+- Python 3.14.4 (stable; `uv` uses the version pinned in `.python-version`)
 - `uv`
 - Claude Code CLI installed
 

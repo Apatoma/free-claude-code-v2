@@ -226,9 +226,7 @@ class TestCLISession:
             assert "Hello" in args
 
             # Verify events
-            assert (
-                len(events) == 4
-            )  # message, session_id, session_info (synthesized), exit
+            assert len(events) == 4  # message, session_id, session_info (synthesized), exit
             assert events[0] == {"type": "message", "content": "Hello"}
             assert events[1] == {"type": "session_info", "session_id": "sess_1"}
             # The session_info event is yielded by _handle_line_gen right after extracting ID
