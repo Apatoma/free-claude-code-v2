@@ -226,7 +226,9 @@ class TestCLISession:
             assert "Hello" in args
 
             # Verify events
-            assert len(events) == 4  # message, session_id, session_info (synthesized), exit
+            assert (
+                len(events) == 4
+            )  # message, session_id, session_info (synthesized), exit
             assert events[0] == {"type": "message", "content": "Hello"}
             assert events[1] == {"type": "session_info", "session_id": "sess_1"}
             # The session_info event is yielded by _handle_line_gen right after extracting ID
@@ -457,9 +459,12 @@ class TestCLISession:
         mock_process.stderr.read.return_value = b""
         mock_process.wait.return_value = 0
 
-        with patch.dict(os.environ, {}, clear=True), patch(
-            "asyncio.create_subprocess_exec", new_callable=AsyncMock
-        ) as mock_exec:
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            patch(
+                "asyncio.create_subprocess_exec", new_callable=AsyncMock
+            ) as mock_exec,
+        ):
             mock_exec.return_value = mock_process
             async for _ in session.start_task("test"):
                 pass
